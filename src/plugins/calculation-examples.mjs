@@ -105,7 +105,20 @@ function labelOffset(input) {
   if (isAnnotation(input)) return 0
   const label = /^\s*[^:]+?:\s+/.exec(input)
   if (!label || /\?\s+\S/.test(label[0].slice(0, -2))) return 0
+  if (inTableRange(input, label[0].indexOf(':'))) return 0
   return label[0].length
+}
+
+// The colon of a table's range, `{x: 1...5}`, is no label (the app's
+// _inTableBraceBlock).
+function inTableRange(input, colon) {
+  if (!/\.\.\.|…/.test(input)) return false
+  let open = 0
+  for (const c of input.slice(0, colon)) {
+    if (c === '{') open++
+    if (c === '}' && open > 0) open--
+  }
+  return open > 0
 }
 
 /** Recognise transcripts while leaving ordinary fenced code untouched. */

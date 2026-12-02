@@ -254,25 +254,37 @@
 
 .calculation-example__row:has(.value-table-toggle:not(:checked)) + .calculation-example__values { display: none; }
 
+/* The table belongs to its line: the gutter divider runs on down to the
+   next line. */
 .calculation-example .calculation-example__values > td {
-  padding: 0.25rem 0.72rem 0.9rem;
-  background: var(--calc-bg);
+  padding: 0.25rem 0.72rem 0.9rem calc(var(--calc-gutter) + 0.72rem);
+  background:
+    linear-gradient(var(--calc-border), var(--calc-border)) var(--calc-gutter) 0 / 1px 100% no-repeat,
+    var(--calc-bg);
 }
 
-/* Right-aligned, as results are; the graph goes under the table when the
-   page is narrow. */
+/* One card, as the app's popover: right-aligned, as results are; the graph
+   goes under the table when the page is narrow. */
 .value-table-panel {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: flex-start;
   gap: 0.75rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 0.6rem;
+  border: 1px solid var(--calc-border);
+  border-radius: 10px;
+  background: var(--calc-bg);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 0.08);
 }
 
 .calculation-example table.value-table {
   width: auto;
   table-layout: auto;
-  border: 1px solid var(--calc-border);
+  border: 0;
   border-collapse: separate;
   border-spacing: 0;
   border-radius: 8px;
@@ -296,7 +308,6 @@
   min-width: 3.5rem;
   padding: 0.15rem 0.9rem;
   border: 0;
-  border-bottom: 1px solid var(--calc-border);
   text-align: right;
   vertical-align: middle;
 }
@@ -305,12 +316,14 @@
   background: var(--calc-result-bg);
   color: var(--calc-muted);
   font-weight: 600;
+  border-bottom: 1px solid var(--calc-border);
 }
+
+/* Zebra rows, no lines between them. */
+.calculation-example .value-table tbody tr:nth-child(even) td { background: var(--calc-result-bg); }
 
 .calculation-example .value-table th + th,
 .calculation-example .value-table td + td { border-left: 1px solid var(--calc-border); }
-
-.calculation-example .value-table tbody tr:last-child td { border-bottom: 0; }
 
 .value-graph {
   max-width: 100%;
@@ -331,8 +344,25 @@
   stroke-linejoin: round;
 }
 
-.value-graph__dot {
+.value-graph__dot,
+.value-graph__active {
   fill: var(--calc-series);
   stroke: var(--calc-bg);
   stroke-width: 2;
 }
+
+/* A dot's tooltip, as in the app: shown on hover, or on a tap (focus). */
+.value-graph__point { outline: none; }
+.value-graph__hit { fill: transparent; }
+.value-graph__guide { stroke: var(--calc-muted); stroke-width: 1; opacity: 0.6; }
+.value-graph__tip rect { fill: var(--calc-bg); stroke: var(--calc-border); }
+.value-graph__tip text { fill: var(--calc-text); }
+
+.value-graph__guide,
+.value-graph__active,
+.value-graph__tip {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.value-graph__point:is(:hover, :focus) > * { visibility: visible; }

@@ -29,10 +29,33 @@ test('the graph draws the line, a dot per row and the axis names', () => {
   assert.match(svg, /^<svg class="value-graph"/)
   assert.match(svg, /aria-label="Graph of f\(x\) for x"/)
   assert.equal(svg.match(/<path class="value-graph__line"/g).length, 1)
-  assert.equal(svg.match(/<circle /g).length, 5)
-  assert.match(svg, /<title>x = -2, f\(x\) = 4<\/title>/)
+  assert.equal(svg.match(/<circle class="value-graph__dot"/g).length, 5)
   assert.match(svg, />f\(x\)<\/text>/)
   assert.match(svg, />x<\/text>/)
+})
+
+test('hovering or tapping a dot shows its row in a tooltip, as in the app', () => {
+  const svg = graphSvg(parabola)
+  // A tooltip per dot, focusable by a tap but out of the tab order.
+  assert.equal(svg.match(/<g class="value-graph__point" tabindex="-1"/g).length, 5)
+  assert.match(svg, /<tspan[^>]*>x = -2<\/tspan><tspan[^>]*>f\(x\) = 4<\/tspan>/)
+  // No native title tooltip: it shows late, or never.
+  assert.doesNotMatch(svg, /<title>/)
+})
+
+test('a long tooltip line is shortened with an ellipsis so the box never clips', () => {
+  const header = 'h'.repeat(60)
+  const svg = graphSvg({ ...parabola, header })
+  // 284px of text at 6.2px a character: 45 characters, the name cut to fit.
+  const line = `${'h'.repeat(40)}\u2026 = 4`
+  assert.ok(svg.includes(`>${line}</tspan>`))
+  assert.ok(!svg.includes(`>${header} = 4</tspan>`))
+  for (const [, width] of svg.matchAll(/<rect x="[^"]*" y="[^"]*" width="([\d.]+)" height="38"/g)) {
+    assert.ok(Number(width) <= 300)
+  }
+  // With a value too long for even the ellipsis, the value alone, cut.
+  const long = { ...parabola, rows: [['-2', '9'.repeat(60)]] }
+  assert.ok(graphSvg(long).includes(`>${'9'.repeat(44)}\u2026</tspan>`))
 })
 
 test('grid lines sit at the y numbers only, none at the padded top', () => {
@@ -62,7 +85,7 @@ test('a gap breaks the line: 1/x never joins its two sides', () => {
   const d = svg.match(/d="([^"]+)"/)[1]
   assert.equal(d.match(/M/g).length, 2)
   // No dot for the empty row.
-  assert.equal(svg.match(/<circle /g).length, 2)
+  assert.equal(svg.match(/<circle class="value-graph__dot"/g).length, 2)
 })
 
 test('the variable alone: one column, no graph', () => {

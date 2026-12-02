@@ -254,3 +254,13 @@ test('timezone docs demonstrate the native Auckland day shift', async () => {
   assert.match(markdown, /now in Auckland\s+\| 04\/23\/2026 00:00/)
   assert.doesNotMatch(markdown, /At this chapter's assumed time, Tokyo remains/)
 })
+
+test('a colon inside a table range is no label, as in the app', () => {
+  const html = renderCalculationFrame([
+    { input: 'x^2 + 1 {x: 1...5}', result: '5 values' },
+    { input: 'Area: 2 * 3', result: '6' },
+  ], {})
+
+  assert.equal((html.match(/class="tk-label"/g) ?? []).length, 1)
+  assert.match(html, /<span class="tk-label">Area: <\/span>/)
+})

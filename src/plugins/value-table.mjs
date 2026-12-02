@@ -1,7 +1,7 @@
 // A table of values (app 2.15) as the app shows it when its "N values"
 // result is open: the table in a frame and, when it plots as one line, its
-// graph beside it. Static HTML and SVG, no script: hovering a dot shows its
-// row through the SVG title. The data comes from the app's own engine (see
+// graph beside it. Static HTML and SVG, no script: hovering or tapping a dot
+// shows its row in a tooltip, through CSS. The data comes from the app's own engine (see
 // scripts/export-example-notes.mjs), never from this file.
 //
 // The same module lives in the website repo (src/utils/value-table.mjs);
@@ -35,6 +35,34 @@ function round(value) {
 /** `name (unit)`, or the name alone without a unit. */
 function named(name, unit) {
   return unit ? `${name} (${unit})` : name
+}
+
+/** A dot's hover target, guide, bigger dot and tooltip (hidden until hovered). */
+// A tooltip line cut to the width, as the app does: the name loses its end first.
+function tipLine(name, value) {
+  const fit = Math.floor((W - 16) / CHAR)
+  const suffix = ` = ${value}`
+  if (name.length + suffix.length <= fit) return name + suffix
+  if (suffix.length + 1 > fit) return value.length <= fit ? value : `${value.slice(0, fit - 1)}\u2026`
+  return `${name.slice(0, fit - suffix.length - 1)}\u2026${suffix}`
+}
+
+function pointTip(table, cx, cy, rowIndex, x, y, top, bottom) {
+  const [cellX, cellY] = table.rows[rowIndex] ?? [String(x), String(y)]
+  const lines = [tipLine(table.variable, cellX), tipLine(table.header, cellY)]
+  const w = round(Math.min(Math.max(...lines.map((l) => l.length)) * CHAR + 16, W))
+  const h = 38
+  const tipX = round(Math.min(Math.max(cx - w / 2, 0), W - w))
+  const tipY = round(cy - 12 - h >= 0 ? cy - 12 - h : cy + 12)
+  const text = lines
+    .map((l, i) => `<tspan x="${round(tipX + 8)}" y="${round(tipY + 16 + i * 14)}">${escapeHtml(l)}</tspan>`)
+    .join('')
+  return `<g class="value-graph__point" tabindex="-1">`
+    + `<line class="value-graph__guide" x1="${cx}" x2="${cx}" y1="${top}" y2="${bottom}"/>`
+    + `<circle class="value-graph__hit" cx="${cx}" cy="${cy}" r="9"/>`
+    + `<circle class="value-graph__active" cx="${cx}" cy="${cy}" r="5"/>`
+    + `<g class="value-graph__tip"><rect x="${tipX}" y="${tipY}" width="${w}" height="${h}" rx="6"/><text>${text}</text></g>`
+    + `</g>`
 }
 
 /** The table's graph as an SVG string, or '' when it has none. */
@@ -91,13 +119,16 @@ export function graphSvg(table) {
     .join('')
   if (path) parts.push(`<path class="value-graph__line" d="${path}"/>`)
 
-  // A dot per row, up to 40; hovering one shows its row.
+  // A dot per row, up to 40. Hovering or tapping one shows, as in the app, a
+  // guide down to the x axis, a bigger dot and the row in a tooltip. The
+  // tooltips come after all the dots so no dot covers them.
   if (graph.points.length <= 40) {
-    for (const [x, y, rowIndex] of graph.points) {
-      if (y == null) continue
-      const [cellX, cellY] = table.rows[rowIndex] ?? [String(x), String(y)]
-      const title = `${table.variable} = ${cellX}, ${table.header} = ${cellY}`
-      parts.push(`<circle class="value-graph__dot" cx="${px(x)}" cy="${py(y)}" r="4"><title>${escapeHtml(title)}</title></circle>`)
+    const points = graph.points.filter(([, y]) => y != null)
+    for (const [x, y] of points) {
+      parts.push(`<circle class="value-graph__dot" cx="${px(x)}" cy="${py(y)}" r="4"/>`)
+    }
+    for (const [x, y, rowIndex] of points) {
+      parts.push(pointTip(table, px(x), py(y), rowIndex, x, y, TOP, TOP + plotH))
     }
   }
 
