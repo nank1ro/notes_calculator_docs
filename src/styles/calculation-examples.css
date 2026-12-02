@@ -313,7 +313,7 @@
 }
 
 .calculation-example .value-table th {
-  background: var(--calc-result-bg);
+  background: var(--calc-border);
   color: var(--calc-muted);
   font-weight: 600;
   border-bottom: 1px solid var(--calc-border);

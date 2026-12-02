@@ -47,7 +47,7 @@ function tipLine(name, value) {
   return `${name.slice(0, fit - suffix.length - 1)}\u2026${suffix}`
 }
 
-function pointTip(table, cx, cy, rowIndex, x, y, top, bottom) {
+function pointTip(table, cx, cy, rowIndex, x, y, top, bottom, hitX, hitW) {
   const [cellX, cellY] = table.rows[rowIndex] ?? [String(x), String(y)]
   const lines = [tipLine(table.variable, cellX), tipLine(table.header, cellY)]
   const w = round(Math.min(Math.max(...lines.map((l) => l.length)) * CHAR + 16, W))
@@ -59,7 +59,7 @@ function pointTip(table, cx, cy, rowIndex, x, y, top, bottom) {
     .join('')
   return `<g class="value-graph__point" tabindex="-1">`
     + `<line class="value-graph__guide" x1="${cx}" x2="${cx}" y1="${top}" y2="${bottom}"/>`
-    + `<circle class="value-graph__hit" cx="${cx}" cy="${cy}" r="9"/>`
+    + `<rect class="value-graph__hit" x="${hitX}" y="0" width="${hitW}" height="${H}"/>`
     + `<circle class="value-graph__active" cx="${cx}" cy="${cy}" r="5"/>`
     + `<g class="value-graph__tip"><rect x="${tipX}" y="${tipY}" width="${w}" height="${h}" rx="6"/><text>${text}</text></g>`
     + `</g>`
@@ -127,8 +127,15 @@ export function graphSvg(table) {
     for (const [x, y] of points) {
       parts.push(`<circle class="value-graph__dot" cx="${px(x)}" cy="${py(y)}" r="4"/>`)
     }
+    // Each dot answers a hover or tap in its column of the plot, halfway to its
+    // neighbours, as the app picks the nearest dot.
+    const xsPx = points.map(([x]) => px(x)).sort((a, b) => a - b)
     for (const [x, y, rowIndex] of points) {
-      parts.push(pointTip(table, px(x), py(y), rowIndex, x, y, TOP, TOP + plotH))
+      const cx = px(x)
+      const i = xsPx.indexOf(cx)
+      const left = i > 0 ? round((xsPx[i - 1] + cx) / 2) : LEFT
+      const right = i < xsPx.length - 1 ? round((cx + xsPx[i + 1]) / 2) : W - RIGHT
+      parts.push(pointTip(table, cx, py(y), rowIndex, x, y, TOP, TOP + plotH, left, round(right - left)))
     }
   }
 

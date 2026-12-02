@@ -146,3 +146,55 @@ test('every "N values" example in the pages has generated table data', () => {
 test('the missing-data check reports a table that has no data', () => {
   assert.ok(missingTables({}).length > 0)
 })
+
+// Each dot's hit rect, with its dot, in drawing order.
+function hitBoxes(svg) {
+  const dots = [...svg.matchAll(/<circle class="value-graph__dot" cx="([\d.-]+)" cy="([\d.-]+)"/g)].map((m) => ({ cx: +m[1], cy: +m[2] }))
+  const rects = [...svg.matchAll(/<rect class="value-graph__hit" x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => ({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] }))
+  assert.equal(rects.length, dots.length)
+  return dots.map((dot, i) => ({ dot, ...rects[i] }))
+}
+
+function assertColumns(svg) {
+  const boxes = hitBoxes(svg)
+  for (const { dot, x, y, w, h } of boxes) {
+    assert.ok(x <= dot.cx && dot.cx <= x + w, `cx ${dot.cx} outside ${x}..${x + w}`)
+    assert.ok(y <= dot.cy && dot.cy <= y + h, `cy ${dot.cy} outside ${y}..${y + h}`)
+  }
+  const sorted = [...boxes].sort((a, b) => a.x - b.x)
+  sorted.slice(1).forEach((b, i) => assert.ok(sorted[i].x + sorted[i].w <= b.x + 0.01, 'hit rects overlap'))
+  assert.ok(Math.abs(sorted[0].x - 40) <= 0.01)
+  assert.ok(Math.abs(sorted.at(-1).x + sorted.at(-1).w - 292) <= 0.01)
+}
+
+test('hit rects are columns that never overlap and always hold their dot', () => {
+  const xs = Array.from({ length: 40 }, (_, i) => i)
+  const close = {
+    ...parabola,
+    rows: xs.map((x) => [String(x), String(x)]),
+    graph: {
+      ...parabola.graph,
+      points: xs.map((x) => [x, x, x]),
+      segments: [xs.map((x) => [x, x])],
+      axes: { minX: 0, maxX: 39, minY: 0, maxY: 39, xStep: 10, yStep: 10 },
+      xTicks: { 0: '0' },
+      yTicks: { 0: '0' },
+    },
+  }
+  assertColumns(graphSvg(close))
+  assertColumns(graphSvg(parabola))
+  assert.doesNotMatch(graphSvg(parabola), /<circle class="value-graph__hit"/)
+})
+
+test('hit rects work when x counts down', () => {
+  const down = {
+    ...parabola,
+    rows: [['2', '4'], ['1', '1'], ['0', '0'], ['-1', '1'], ['-2', '4']],
+    graph: {
+      ...parabola.graph,
+      points: [[2, 4, 0], [1, 1, 1], [0, 0, 2], [-1, 1, 3], [-2, 4, 4]],
+      segments: [[[2, 4], [1, 1], [0, 0], [-1, 1], [-2, 4]]],
+    },
+  }
+  assertColumns(graphSvg(down))
+})
