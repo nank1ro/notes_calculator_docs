@@ -163,8 +163,11 @@ function assertColumns(svg) {
   }
   const sorted = [...boxes].sort((a, b) => a.x - b.x)
   sorted.slice(1).forEach((b, i) => assert.ok(sorted[i].x + sorted[i].w <= b.x + 0.01, 'hit rects overlap'))
-  assert.ok(Math.abs(sorted[0].x - 40) <= 0.01)
-  assert.ok(Math.abs(sorted.at(-1).x + sorted.at(-1).w - 292) <= 0.01)
+  assert.ok(Math.abs(sorted[0].x) <= 0.01)
+  assert.ok(Math.abs(sorted.at(-1).x + sorted.at(-1).w - 300) <= 0.01)
+  // Dense dots sit closer than their radius, so only the outer edges can be checked.
+  assert.ok(sorted[0].dot.cx - 4 >= sorted[0].x, 'first dot sticks out of its strip')
+  assert.ok(sorted.at(-1).dot.cx + 4 <= sorted.at(-1).x + sorted.at(-1).w, 'last dot sticks out of its strip')
 }
 
 test('hit rects are columns that never overlap and always hold their dot', () => {

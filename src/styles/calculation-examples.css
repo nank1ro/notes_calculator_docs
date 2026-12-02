@@ -365,4 +365,5 @@
   pointer-events: none;
 }
 
-.value-graph__point:is(:hover, :focus) > * { visibility: visible; }
+.value-graph__point:hover > *,
+.value-graph:not(:has(.value-graph__point:hover)) .value-graph__point:focus > * { visibility: visible; }

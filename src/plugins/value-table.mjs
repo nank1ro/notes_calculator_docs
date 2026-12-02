@@ -133,8 +133,8 @@ export function graphSvg(table) {
     for (const [x, y, rowIndex] of points) {
       const cx = px(x)
       const i = xsPx.indexOf(cx)
-      const left = i > 0 ? round((xsPx[i - 1] + cx) / 2) : LEFT
-      const right = i < xsPx.length - 1 ? round((cx + xsPx[i + 1]) / 2) : W - RIGHT
+      const left = i > 0 ? round((xsPx[i - 1] + cx) / 2) : 0
+      const right = i < xsPx.length - 1 ? round((cx + xsPx[i + 1]) / 2) : W
       parts.push(pointTip(table, cx, py(y), rowIndex, x, y, TOP, TOP + plotH, left, round(right - left)))
     }
   }
