@@ -73,6 +73,14 @@ x = 3                               | 3
 
 `3x^2` is 3 times x squared: the power applies to x only.
 
+Several names in a row multiply too. `pi` is a name, so `4 pi r^2` is 4
+times pi times r squared:
+
+```
+r = 2                               | 2
+4 pi r^2                            | 50.27
+```
+
 Between two numbers, `x` is still the times sign, also as a capital X:
 
 ```
