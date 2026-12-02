@@ -176,7 +176,7 @@ function identifierContext(rows) {
     const variable = /^\s*([A-Za-z][A-Za-z0-9_ ]*?)\s*=(?!=)/.exec(source)
     if (variable) names.add(variable[1].trim())
   }
-  return [...names].sort((a, b) => b.length - a.length)
+  return [...names]
 }
 
 function escapeRegExp(value) {
@@ -189,8 +189,9 @@ function caseInsensitivePattern(value) {
 }
 
 function tokenRegex(userNames) {
-  const user = userNames.length
-    ? `(?<![A-Za-z0-9_])(?:${userNames.map(escapeRegExp).join('|')})(?![A-Za-z0-9_])`
+  const sorted = [...userNames].sort((a, b) => b.length - a.length)
+  const user = sorted.length
+    ? `(?<![A-Za-z0-9_])(?:${sorted.map(escapeRegExp).join('|')})(?![A-Za-z0-9_])`
     : '(?!)'
   return new RegExp([
     '(?<comment>\\/\\/.*$)',
@@ -207,16 +208,55 @@ function tokenRegex(userNames) {
   ].join('|'), 'g')
 }
 
-function highlightInput(input, regex) {
+// A table line's own syntax, as the app colors it: `for`, `from`, `to` and
+// `step`, or `{`, `:`, `...` and `}`, as keywords, and the loop variable as a
+// variable. Null when the line has no table shape or its expression does not
+// use the variable.
+const NAME = '[A-Za-z_][A-Za-z0-9_]*'
+const WORD_TABLE = new RegExp(`^(.*\\S)\\s+(for)\\s+(${NAME})\\s+(from)\\s+\\S.*?\\s(to)\\s+\\S.*?(?:\\s(step)\\s+\\S.*)?$`, 'di')
+const BRACE_TABLE = new RegExp(`^(.*?\\S)\\s*(\\{)\\s*(${NAME})\\s*(:)\\s*\\S.*?(\\.\\.\\.|…)\\s*\\S.*?(\\})(?:\\s*\\(\\s*\\))*\\s*$`, 'd')
+
+function tableSyntax(input, offset) {
+  const code = input.slice(offset).replace(/"[^"\n]*"|\/\/.*/g, (text) => ' '.repeat(text.length))
+  const match = BRACE_TABLE.exec(code) ?? WORD_TABLE.exec(code)
+  if (!match) return null
+  const [, head, , variable] = match
+  if (/^(?:line|l)\d+$/i.test(variable)) return null
+  if (!new RegExp(`(?<![A-Za-z_])${variable}(?![A-Za-z0-9_])`).test(head)) return null
+  const spans = match.indices.slice(2)
+    .map((range, group) => range && {
+      start: offset + range[0],
+      end: offset + range[1],
+      kind: group === 1 ? 'variable' : 'keyword',
+    })
+    .filter(Boolean)
+  return { variable, spans }
+}
+
+function highlightInput(input, regex, names) {
   if (/^\s*#{1,6}\s/.test(input)) return span('heading', input)
   if (/^\s*\/\//.test(input)) return span('comment', input)
 
   const offset = labelOffset(input)
   let output = offset ? span('label', input.slice(0, offset)) : ''
+  const table = tableSyntax(input, offset)
+  if (table) regex = tokenRegex([...names, table.variable])
   let cursor = offset
-  regex.lastIndex = cursor
+  for (const fixed of [...(table?.spans ?? []), { start: input.length, end: input.length }]) {
+    output += highlightCode(input, cursor, fixed.start, regex)
+    if (fixed.kind) output += span(fixed.kind, input.slice(fixed.start, fixed.end))
+    cursor = fixed.end
+  }
+  return output
+}
 
-  for (const match of input.matchAll(regex)) {
+// The tokens of input from `from` to `to`.
+function highlightCode(input, from, to, regex) {
+  let output = ''
+  let cursor = from
+  regex.lastIndex = from
+  let match
+  while ((match = regex.exec(input)) && match.index + match[0].length <= to) {
     output += escapeHtml(input.slice(cursor, match.index))
     const { groups } = match
     if (groups.comment || groups.quote) output += span('comment', groups.comment || groups.quote)
@@ -243,15 +283,16 @@ function highlightInput(input, regex) {
     cursor = match.index + match[0].length
   }
 
-  return output + escapeHtml(input.slice(cursor))
+  return output + escapeHtml(input.slice(cursor, to))
 }
 
 export function renderCalculationFrame(rows, tables = EXAMPLE_TABLES) {
   const inputs = exampleKey(rows)
-  const regex = tokenRegex(identifierContext(rows))
+  const names = identifierContext(rows)
+  const regex = tokenRegex(names)
   const lineTables = tables[inputs] ?? []
   const body = rows.map((row, index) => {
-    const source = row ? highlightInput(row.input, regex) : ''
+    const source = row ? highlightInput(row.input, regex, names) : ''
     const table = lineTables[index]
     // A table line: its "N values" chip, open, folds its table and graph
     // away (no script: the checkbox hides the next row).

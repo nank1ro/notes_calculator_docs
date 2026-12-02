@@ -264,3 +264,30 @@ test('a colon inside a table range is no label, as in the app', () => {
   assert.equal((html.match(/class="tk-label"/g) ?? []).length, 1)
   assert.match(html, /<span class="tk-label">Area: <\/span>/)
 })
+
+test('colors a table line as the app does: its words, braces and loop variable', () => {
+  const html = renderCalculationFrame([
+    { input: 'x^2 + 1 for x from 1 to 5 step 2', result: '3 values' },
+    { input: 'y^2 {y: 1...3}', result: '3 values' },
+    { input: 'Ask for help from 9 to 5', result: null },
+  ], {})
+  const [word, brace, prose] = [...html.matchAll(/<code class="calculation-example__source">(.*?)<\/code>/g)].map((m) => m[1])
+
+  assert.equal(word, '<span class="tk-variable">x</span><span class="tk-operator">^</span><span class="tk-number">2</span> <span class="tk-operator">+</span> <span class="tk-number">1</span> <span class="tk-keyword">for</span> <span class="tk-variable">x</span> <span class="tk-keyword">from</span> <span class="tk-number">1</span> <span class="tk-keyword">to</span> <span class="tk-number">5</span> <span class="tk-keyword">step</span> <span class="tk-number">2</span>')
+  assert.equal(brace, '<span class="tk-variable">y</span><span class="tk-operator">^</span><span class="tk-number">2</span> <span class="tk-keyword">{</span><span class="tk-variable">y</span><span class="tk-keyword">:</span> <span class="tk-number">1</span><span class="tk-keyword">...</span><span class="tk-number">3</span><span class="tk-keyword">}</span>')
+  // Not a table: the head does not use the variable.
+  assert.doesNotMatch(prose, /tk-keyword">(?:for|from)</)
+})
+
+test('does not color table syntax inside a comment or a quoted string', () => {
+  const html = renderCalculationFrame([
+    { input: 'x // for x from 1 to 5', result: null },
+    { input: '"x for x from 1 to 5"', result: null },
+  ], {})
+  const [comment, quote] = [...html.matchAll(/<code class="calculation-example__source">(.*?)<\/code>/g)].map((m) => m[1])
+
+  assert.doesNotMatch(comment, /tk-keyword">for</)
+  assert.doesNotMatch(quote, /tk-keyword">for</)
+  assert.match(comment, /<span class="tk-comment">\/\/ for x from 1 to 5<\/span>/)
+  assert.match(quote, /<span class="tk-comment">&quot;x for x from 1 to 5&quot;<\/span>/)
+})
