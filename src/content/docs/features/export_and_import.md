@@ -23,7 +23,7 @@ Choose **Export** in the note's menu, then a format:
 | **Markdown** (.md) | Each line, with its result in a column on the right. Headings, lists, quotes and bold or italic text keep their Markdown markers. |
 | **Plain text** (.txt) | Each line, with its result in a column on the right. |
 | **CSV** (.csv) | One row per line, with a **Line** and a **Result** column. It opens in a spreadsheet. |
-| **PDF** (.pdf) | The note as the editor shows it: its colours, the line numbers and the line rules when they are on, and the results where you place them. |
+| **PDF** (.pdf) | The note as the editor shows it: its colours, bold, italic, underlined and struck text, your text colours and highlights, the line numbers and the line rules when they are on, and the results where you place them. |
 
 With **Highlight results** on, results in a PDF take the colours of the text
 you type, as in the app (see [Settings](/features/settings/)).
